@@ -1,0 +1,39 @@
+x-database-url: &database-url
+  DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/firm_payments
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: firm_payments
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      # -h: the server of the first start listens on the socket only, and is not ready yet.
+      test: pg_isready -h localhost -U postgres -d firm_payments
+      interval: 1s
+      retries: 60
+
+  migrate:
+    build: { context: ., target: api }
+    command: alembic upgrade head
+    environment: *database-url
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ., target: api }
+    environment: *database-url
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # docker compose run --rm test
+  test:
+    build: { context: ., target: test }
+    profiles: [test]
+    environment: *database-url
+    depends_on:
+      db: { condition: service_healthy }
