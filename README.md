@@ -33,7 +33,9 @@ curl -i http://localhost:8000/bulk-payments \
   }'
 ```
 
-Send it again: the answer is the same, with the header `Idempotent-Replayed: true`, and the balances do not change. The request also works without the `Idempotency-Key` header, but then **each copy pays again**.
+Send it again: the answer is the same, with the header `Idempotent-Replayed: true`, and the balances do not change.
+
+**The `Idempotency-Key` header is optional for one reason only: the sample request from the challenge has no such header, and it must work as written.** A payment API for real clients should require it. Without the key, the service cannot recognize a retry, so each copy of a request pays again.
 
 Check the balances ($36,748.75, $1,700.75 and $14,050.50 after one payment):
 
@@ -43,7 +45,14 @@ docker compose exec db psql -U postgres firm_payments -c 'SELECT name, balance_c
 
 The API documentation is at <http://localhost:8000/docs>.
 
-## Verify
+## Verification
+
+- **86 tests** pass on a real PostgreSQL 16, locally and in Docker. They send parallel requests to two service processes and check the stored money.
+- **The tests can fail.** I removed the row lock, changed the lock order, used `FOR UPDATE`, and removed the check for a reused key. The tests failed each time.
+- **The steps in "Run"** work in Docker. The balances match the challenge, and a retry with the same key does not pay again.
+- **Two AI reviews**, one against the spec and one against my coding rules. The spec review found that one stuck lock could use all database connections. This is fixed and has a test.
+
+### Run the tests
 
 ```bash
 docker compose run --rm --build test
@@ -81,7 +90,7 @@ The locks are in PostgreSQL and not in the process, so any number of instances i
 
 ### Idempotency key
 
-- **The header is optional**, so the sample from the challenge works as written. A real client must send it. Without it, the service cannot tell a retry from a second real payment.
+- **The header is optional only for the sample request from the challenge** ([ADR 0008](docs/adr/0008-optional-idempotency-key.md)). My first design made it mandatory ([ADR 0001](docs/adr/0001-mandatory-idempotency-key-per-payer.md)), and a real client must always send it.
 - **A denial is final for its key.** After a top-up, send a new key. Otherwise a late network copy of a denied request could move money after the firm saw "denied".
 - **There is no 409.** A parallel copy waits for the first request and gets its answer. A long wait returns 503. The limit is 5 seconds for a free database connection, and then 5 seconds for each lock. A request that waits for several locks takes longer, so use a client timeout well above 10 seconds. A retry must use the same key.
 - **After a 500 or a lost connection, the result can be unknown.** With a key, a retry is always safe. Without a key, a retry can pay twice.
@@ -117,11 +126,25 @@ The reasons and the other options are in [`docs/adr`](docs/adr). The full design
 
 ## How I worked
 
-<!-- TODO(author): name the AI tools, say where each one fit, and link the exported logs. -->
+I used one AI tool, **Claude Code**. The two main sessions are:
+
+1. **Design:** it asked me questions about each decision, then wrote the spec and the ADRs from my answers. Log: [`ai-logs/01-design-and-spec.md`](ai-logs/01-design-and-spec.md).
+2. **Implementation:** it wrote the code and the tests from the spec, then reviewed the result. I changed the key to optional during this session. Log: [`ai-logs/02-implementation.md`](ai-logs/02-implementation.md).
+
+The logs are not edited, with one exception: my work email and the names of private files and folders are replaced with `[hidden: private data]`. The system context of Claude Code, hidden reasoning and image data are not included.
+
+I used custom skills: my modified copies of the [skills by Matt Pocock](https://github.com/mattpocock/skills). A skill is a file with instructions that Claude Code follows for one type of task.
+
+| Skill | Session | What it does |
+|---|---|---|
+| `grilling` | 1 | Asks questions about a plan in rounds, with a recommended answer for each, until no decision is open |
+| `to-spec` | 1 | Turns the conversation into a spec, without new questions |
+| `domain-modeling` | 1 | Records the important decisions as ADRs |
+| `implement` | 2 | Builds the work from a spec and calls the next two skills |
+| `tdd` | 2 | Writes a failing test first, then the code that makes it pass |
+| `code-review` | 2 | Starts two separate reviewers: one for the spec and one for the coding rules |
 
 ## Two quick questions
 
-<!-- TODO(author) -->
-
-- **How much time did you spend on this task?**
-- **How proud are you of your work?**
+- **How much time did you spend on this task?** Less than 3h
+- **How proud are you of your work?** Fairly proud
