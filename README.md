@@ -47,7 +47,7 @@ The API documentation is at <http://localhost:8000/docs>.
 
 ## Verification
 
-- **86 tests** pass on a real PostgreSQL 16, locally and in Docker. They send parallel requests to two service processes and check the stored money.
+- **73 tests** pass on a local PostgreSQL 16. Before I removed 13 redundant cases, the full suite also passed in Docker. The tests send parallel requests to two service processes and check the stored money.
 - **The tests can fail.** I removed the row lock, changed the lock order, used `FOR UPDATE`, and removed the check for a reused key. The tests failed each time.
 - **The steps in "Run"** work in Docker. The balances match the challenge, and a retry with the same key does not pay again.
 - **Two AI reviews**, one against the spec and one against my coding rules. The spec review found that one stuck lock could use all database connections. This is fixed and has a test.
@@ -131,7 +131,7 @@ I used one AI tool, **Claude Code**. The two main sessions are:
 1. **Design:** it asked me questions about each decision, then wrote the spec and the ADRs from my answers. Log: [`ai-logs/01-design-and-spec.md`](ai-logs/01-design-and-spec.md).
 2. **Implementation:** it wrote the code and the tests from the spec, then reviewed the result. I changed the key to optional during this session. Log: [`ai-logs/02-implementation.md`](ai-logs/02-implementation.md).
 
-The logs are not edited, with one exception: my work email and the names of private files and folders are replaced with `[hidden: private data]`. The system context of Claude Code, hidden reasoning and image data are not included.
+The logs are not edited, with one exception: my work email and the names of private files and folders are replaced with `[hidden: private data]`. The system context of Claude Code, hidden reasoning and image data are not included. Log 1 ends with my later request to remove redundant tests: only the request is there, not the rest of that turn.
 
 I used custom skills: my modified copies of the [skills by Matt Pocock](https://github.com/mattpocock/skills). A skill is a file with instructions that Claude Code follows for one type of task.
 
@@ -140,6 +140,7 @@ I used custom skills: my modified copies of the [skills by Matt Pocock](https://
 | `grilling` | 1 | Asks questions about a plan in rounds, with a recommended answer for each, until no decision is open |
 | `to-spec` | 1 | Turns the conversation into a spec, without new questions |
 | `domain-modeling` | 1 | Records the important decisions as ADRs |
+| `deslop` | 1 | Finds and removes tests that only repeat other tests |
 | `implement` | 2 | Builds the work from a spec and calls the next two skills |
 | `tdd` | 2 | Writes a failing test first, then the code that makes it pass |
 | `code-review` | 2 | Starts two separate reviewers: one for the spec and one for the coding rules |

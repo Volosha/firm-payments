@@ -2197,3 +2197,11 @@ Nothing is pending, so the app draws no box; the recap is the session's status. 
 The spec is now at [/root/projects/test_taxdome/docs/spec.md](/root/projects/test_taxdome/docs/spec.md), next to the `adr` folder. Its content did not change.
 
 I removed the old `/root/projects/firm-payments` folder, because it was empty after the move. No file refers to the old path.
+
+## User, 27 December, 09:47:54
+
+``````
+<command-message>deslop</command-message>
+<command-name>/deslop</command-name>
+<command-args>Delete tests that are unnecessary and push to the repository and change everything accordingly. Add this line to AI log as well.</command-args>
+``````

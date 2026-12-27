@@ -98,6 +98,7 @@ async def test_unknown_payer_does_not_use_the_key(bank: Bank, service: Service) 
     retry = await service.pay(UNKNOWN, (payee, "5"), key="k")
 
     assert (denied.status_code, retry.status_code) == (422, 201)
+    assert denied.json()["code"] == "unknown_payer"
 
 
 async def test_two_payers_can_use_the_same_key(bank: Bank, service: Service) -> None:

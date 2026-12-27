@@ -37,16 +37,6 @@ async def test_firms_can_pay_each_other_at_the_same_time(bank: Bank, service: Se
     assert [await bank.balance(firm) for firm in firms] == [100_000] * 3
 
 
-async def test_parallel_credits_from_many_payers_all_count(bank: Bank, service: Service) -> None:
-    payee = await bank.open_firm()
-    payers = [await bank.open_firm(100) for _ in range(30)]
-
-    responses = await asyncio.gather(*(service.pay(payer, (payee, "1")) for payer in payers))
-
-    assert {response.status_code for response in responses} == {201}
-    assert await bank.balance(payee) == 3000
-
-
 async def test_batch_above_the_database_parameter_limit(bank: Bank, service: Service) -> None:
     payer = await bank.open_firm(70_000)
     payees = [await bank.open_firm() for _ in range(2)]

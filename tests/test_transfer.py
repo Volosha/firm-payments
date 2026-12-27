@@ -95,15 +95,6 @@ async def test_balance_can_grow_above_the_integer_range(bank: Bank, service: Ser
     assert await bank.balance(payee) == 5_147_483_647
 
 
-async def test_unknown_payer_is_denied(bank: Bank, service: Service) -> None:
-    payee = await bank.open_firm()
-
-    response = await service.pay(UNKNOWN, (payee, "1"))
-
-    assert response.status_code == 422
-    assert response.json()["code"] == "unknown_payer"
-
-
 @pytest.mark.parametrize(
     ("payees", "code"),
     [
